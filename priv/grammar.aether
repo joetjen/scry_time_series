@@ -1,3 +1,11 @@
+; This file is the hand-written SOURCE for a generated file:
+; `lib/scry_time_series/grammar/compiled.ex` (`ScryTimeSeries.Grammar.
+; Compiled`, what `ScryTimeSeries.parse/1` actually runs queries
+; through) is produced from this file (merged with core's own grammar)
+; by `priv/gen/generate_compiled_grammar.exs` -- after editing anything
+; below, run `mix run priv/gen/generate_compiled_grammar.exs` and
+; re-run the test suite; never hand-edit the generated file itself.
+;
 ; scry_time_series's own grammar fragment (impl_spec.md §4) -- fills
 ; core's EP1(a) extension point (`select_ep1a`, priv/grammar.aether's
 ; own comment in scry_core) with lang_spec.md §8.2's `LAST <duration>`

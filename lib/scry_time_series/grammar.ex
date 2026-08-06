@@ -7,9 +7,17 @@ defmodule ScryTimeSeries.Grammar do
   first time by a real, separate package rather than `ScryCore.
   GrammarComposeTest`'s own fixtures.
 
-  Recompiles from source every call, the same "no `mix ichor.gen`
-  -equivalent build step exists yet" posture `ScryCore.Grammar`'s own
-  moduledoc documents -- revisit both together once that exists.
+  **Not** the production parse path anymore -- `ScryTimeSeries.parse/1`
+  calls the checked-in, pre-generated `ScryTimeSeries.Grammar.Compiled`
+  (`priv/gen/generate_compiled_grammar.exs` is its generator, run by
+  hand; never hand-edit the generated file). `compile/0` here stays,
+  for the same two reasons `scry_core`'s own `ScryCore.Grammar.compile/
+  0` does: the generator script itself needs the merged-but-uncompiled
+  grammar, and it's a cheap, direct way to test the merge/composition
+  mechanics themselves without round-tripping through codegen. See
+  `ScryCore.Grammar`'s own moduledoc (in `scry_core`) for why the
+  production path is a manually-run script rather than an automatic
+  Mix compiler -- identical reasoning applies here.
 
   Uses `:code.priv_dir/1`, not a path relative to the current working
   directory -- the same reasoning `ScryCore.Grammar`'s own moduledoc
