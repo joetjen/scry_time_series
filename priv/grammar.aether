@@ -1,0 +1,45 @@
+; scry_time_series's own grammar fragment (impl_spec.md §4) -- fills
+; core's EP1(a) extension point (`select_ep1a`, priv/grammar.aether's
+; own comment in scry_core) with lang_spec.md §8.2's `LAST <duration>`
+; header modifier. `rate(<duration>)` (§8.2's other keyword, an EP2
+; auto-imported call) is deliberately not here -- see this package's
+; own README/CHANGELOG for why.
+;
+; `@root`/`@grammar` are both required pragmas per the Aether guide,
+; but both are discarded once merged with core (ScryCore.GrammarCompose
+; .merge/2's own moduledoc: "keeping core's root/skip/engine/
+; case_insensitive"). `@root select_ep1a` here is just what lets THIS
+; file parse and analyze completely on its own, standalone, before
+; ever being merged -- ScryTimeSeries.Grammar's own test coverage
+; parses core's real query text through the *merged* grammar, not this
+; file in isolation.
+@grammar "scry_time_series"
+@root select_ep1a
+@case_insensitive
+@skip TRIVIA
+
+; Structurally identical to core's own (priv/grammar.aether in
+; scry_core) -- required locally to satisfy Aether's eager per-file
+; `@skip` validation (it bakes default skip-splicing into a rule's IR
+; at *parse* time, using whichever token is active in *that file*),
+; discarded at merge time in favor of core's own copy
+; (ScryCore.GrammarCompose's own moduledoc has the full "why" this
+; session already worked out empirically building scry_core itself).
+COMMENT := "#" (!"\n" .)*
+TRIVIA  := (SPACE | COMMENT)*
+
+; `DURATION` is core's own token (`5m`, `500ms`, ... -- an exact
+; rational number of seconds, scry_core's own `handle_token(:DURATION,
+; ...)`), left as a *dangling* reference here, not a local redeclaration
+; -- confirmed against `Aether.Reader`/`Aether.Eval`'s own source that
+; only `@root`/`@skip`/`@keywords`/`@refine` are validated eagerly,
+; per file; an ordinary rule-body token reference is resolved only once
+; this fragment is actually merged with core, which defines `DURATION`
+; for real. `KW_LAST` is its own plain literal token, not routed
+; through core's `IDENT`/`KeywordRefiner` -- a fragment can't eagerly
+; reference core's own `IDENT` from its own file, the exact shape
+; `ScryCore.GrammarComposeTest`'s own `@time_series_like_fragment`
+; fixture already proved safe (case-insensitivity still applies via
+; this file's own `@case_insensitive` pragma).
+select_ep1a := KW_LAST value:DURATION
+KW_LAST := "last"
