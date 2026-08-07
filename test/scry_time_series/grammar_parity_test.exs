@@ -20,13 +20,16 @@ defmodule ScryTimeSeries.GrammarParityTest do
   end
 
   @queries [
-    {"LAST alone", "SELECT metrics LAST 5m { value }"},
-    {"LAST + WHERE", "SELECT metrics LAST 5m WHERE value > 10 { value }"},
-    {"LAST + GROUP BY + aggregate",
-     "SELECT metrics LAST 1h GROUP BY region { region, total: sum(value) }"},
+    {"LAST <duration> OF <field> alone", "SELECT metrics LAST 5m OF timestamp { value }"},
+    {"LAST <duration> OF <field> + WHERE",
+     "SELECT metrics LAST 5m OF timestamp WHERE value > 10 { value }"},
+    {"LAST <duration> OF <field> + GROUP BY + aggregate",
+     "SELECT metrics LAST 1h OF timestamp GROUP BY region { region, total: sum(value) }"},
+    {"LAST <from> TO <to> OF <field>, the range form",
+     "SELECT metrics LAST 2026-01-01T00:00:00Z TO 2026-01-02T00:00:00Z OF timestamp { value }"},
     {"a plain query with no LAST at all", "SELECT metrics { value }"},
     {"block comment (via a commented-out WITH decl) before a LAST query",
-     ";with x = SELECT y { z }\nSELECT metrics LAST 5m { value }"}
+     ";with x = SELECT y { z }\nSELECT metrics LAST 5m OF timestamp { value }"}
   ]
 
   for {label, query} <- @queries do

@@ -8,10 +8,11 @@
 ;
 ; scry_time_series's own grammar fragment (impl_spec.md §4) -- fills
 ; core's EP1(a) extension point (`select_ep1a`, priv/grammar.aether's
-; own comment in scry_core) with lang_spec.md §8.2's `LAST <duration>`
-; header modifier. `rate(<duration>)` (§8.2's other keyword, an EP2
-; auto-imported call) is deliberately not here -- see this package's
-; own README/CHANGELOG for why.
+; own comment in scry_core) with lang_spec.md §8.2's `LAST <duration> OF
+; <field>` / `LAST <from> TO <to> OF <field>` header modifier. `rate
+; (<duration>)` (§8.2's other keyword, an EP2 auto-imported call) is
+; deliberately not here -- see this package's own README/CHANGELOG for
+; why.
 ;
 ; `@root`/`@grammar` are both required pragmas per the Aether guide,
 ; but both are discarded once merged with core (ScryCore.GrammarCompose
@@ -36,18 +37,44 @@
 COMMENT := "#" (!"\n" .)*
 TRIVIA  := (SPACE | COMMENT)*
 
-; `DURATION` is core's own token (`5m`, `500ms`, ... -- an exact
-; rational number of seconds, scry_core's own `handle_token(:DURATION,
-; ...)`), left as a *dangling* reference here, not a local redeclaration
-; -- confirmed against `Aether.Reader`/`Aether.Eval`'s own source that
-; only `@root`/`@skip`/`@keywords`/`@refine` are validated eagerly,
-; per file; an ordinary rule-body token reference is resolved only once
-; this fragment is actually merged with core, which defines `DURATION`
-; for real. `KW_LAST` is its own plain literal token, not routed
-; through core's `IDENT`/`KeywordRefiner` -- a fragment can't eagerly
-; reference core's own `IDENT` from its own file, the exact shape
-; `ScryCore.GrammarComposeTest`'s own `@time_series_like_fragment`
-; fixture already proved safe (case-insensitivity still applies via
-; this file's own `@case_insensitive` pragma).
-select_ep1a := KW_LAST value:DURATION
+; `DURATION`/`DATE`/`field_name` are all core's own (`5m`/`500ms` as an
+; exact rational number of seconds; an ISO 8601 timestamp; a bare
+; identifier or backtick-escaped one), left as *dangling* references
+; here, not local redeclarations -- confirmed against `Aether.Reader`/
+; `Aether.Eval`'s own source that only `@root`/`@skip`/`@keywords`/
+; `@refine` are validated eagerly, per file; an ordinary rule-body
+; reference (token or rule) is resolved only once this fragment is
+; actually merged with core, which defines all three for real.
+; `KW_LAST`/`KW_OF`/`KW_TO` are this fragment's own plain literal
+; tokens, not routed through core's `IDENT`/`KeywordRefiner` -- a
+; fragment can't eagerly reference core's own `IDENT` from its own
+; file, the exact shape `ScryCore.GrammarComposeTest`'s own
+; `@time_series_like_fragment` fixture already proved safe
+; (case-insensitivity still applies via this file's own
+; `@case_insensitive` pragma).
+;
+; lang_spec.md §8.2's two `LAST` forms: a trailing window relative to
+; "now" (`LAST <duration> OF <field>`), or an absolute range (`LAST
+; <from> TO <to> OF <field>`) -- deliberately redundant with an
+; ordinary `WHERE field >= <from> AND field <= <to>` (core's own
+; field-to-field/literal comparison, lang_spec.md §5.9, already
+; handles a `DATE` literal on either side), included anyway as a
+; variant-specific idiom that reads more naturally for a time-series
+; query. Neither form has an implicit "the" timestamp field -- core has
+; no schema-registry-backed way to know one, and this variant
+; deliberately doesn't invent a reserved field name either, so `OF
+; <field>` is mandatory on both. `ScryTimeSeries.Actions`' own
+; `select_ep1a` handler tags the result `{:last, bound, field}`, `bound`
+; itself `{:duration, seconds}` or `{:range, from, to}` --
+; `ScryTimeSeries.Executor` (not `ScryCore.Executor`, which stays
+; completely unaware `LAST` exists at all) is what actually lowers this
+; into an ordinary `predicate()` before execution.
+select_ep1a := KW_LAST bound:last_bound KW_OF field:field_name
+
+last_bound := last_range | last_duration
+last_duration := duration:DURATION
+last_range := from:DATE KW_TO to:DATE
+
 KW_LAST := "last"
+KW_OF := "of"
+KW_TO := "to"

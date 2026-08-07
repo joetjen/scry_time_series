@@ -2,8 +2,10 @@ defmodule ScryTimeSeries.Actions do
   @moduledoc """
   Turns the *merged* (core + this package's own fragment) parse tree
   into a `%ScryCore.Query{}`, the exact same target `ScryCore.Actions`
-  produces alone -- this module owns exactly one new rule
-  (`select_ep1a`, lang_spec.md §8.2's `LAST <duration>`) and delegates
+  produces alone -- this module owns exactly the rules `priv/grammar.
+  aether` adds (`select_ep1a`, lang_spec.md §8.2's `LAST <duration> OF
+  <field>` / `LAST <from> TO <to> OF <field>`, plus its own
+  `last_bound`/`last_duration`/`last_range` helper rules) and delegates
   every other rule/token straight through to `ScryCore.Actions`'s own
   functions, which already know how to handle the rest of the merged
   grammar (everything core itself defines).
@@ -63,16 +65,38 @@ defmodule ScryTimeSeries.Actions do
       end
   end
 
-  # lang_spec.md §8.2: "LAST <duration>", EP1(a) header modifier,
-  # nominated position "before where". `value` already resolves to an
-  # exact-rational number of seconds -- `DURATION`'s own token handling
-  # is entirely core's (`ScryCore.Actions.handle_token(:DURATION,
-  # ...)`), reached here purely through ordinary capture evaluation, no
-  # new duration parsing written in this package at all.
+  # lang_spec.md §8.2: "LAST <duration> OF <field>" / "LAST <from> TO
+  # <to> OF <field>", EP1(a) header modifier, nominated position
+  # "before where". `bound` is already `{:duration, seconds}` or
+  # `{:range, from, to}` (this module's own `last_bound`/`last_duration`/
+  # `last_range` clauses below); `field` resolves through core's own
+  # `field_name` rule, entirely core's -- no new field-name parsing
+  # written in this package at all. Neither `ScryCore.Query` nor
+  # `ScryCore.Executor` knows what `{:last, ...}` means -- it's just
+  # `query.variant.select_ep1a`, this package's own `ScryTimeSeries.
+  # Executor` (not `ScryCore.Executor`) is what actually lowers it into
+  # an ordinary `predicate()` before execution.
   @impl true
-  def handle_rule(:select_ep1a, %{value: value_cap}, ctx) do
-    with {:ok, seconds, ctx} <- value_cap.eval.(ctx) do
-      {:ok, {:last, seconds}, ctx}
+  def handle_rule(:select_ep1a, %{bound: bound_cap, field: field_cap}, ctx) do
+    with {:ok, bound, ctx} <- bound_cap.eval.(ctx),
+         {:ok, field, ctx} <- field_cap.eval.(ctx) do
+      {:ok, {:last, bound, field}, ctx}
+    end
+  end
+
+  def handle_rule(:last_bound, %{last_range: cap}, ctx), do: cap.eval.(ctx)
+  def handle_rule(:last_bound, %{last_duration: cap}, ctx), do: cap.eval.(ctx)
+
+  def handle_rule(:last_duration, %{duration: duration_cap}, ctx) do
+    with {:ok, seconds, ctx} <- duration_cap.eval.(ctx) do
+      {:ok, {:duration, seconds}, ctx}
+    end
+  end
+
+  def handle_rule(:last_range, %{from: from_cap, to: to_cap}, ctx) do
+    with {:ok, from, ctx} <- from_cap.eval.(ctx),
+         {:ok, to, ctx} <- to_cap.eval.(ctx) do
+      {:ok, {:range, from, to}, ctx}
     end
   end
 

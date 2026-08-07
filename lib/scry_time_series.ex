@@ -1,15 +1,20 @@
 defmodule ScryTimeSeries do
   @moduledoc """
   The `time-series` kind for [Scry](https://github.com/joetjen/scry)
-  (lang_spec.md §8.2) -- `LAST <duration>` only, this package's own
-  README/CHANGELOG have the full scope reasoning.
+  (lang_spec.md §8.2) -- `LAST <duration> OF <field>` / `LAST <from> TO
+  <to> OF <field>` only, this package's own README/CHANGELOG have the
+  full scope reasoning.
 
   `parse/1` mirrors `ScryCore.parse/1`'s own shape and is the intended
-  entry point for anything outside this package, the exact same way --
-  it closes the gap `ScryCore.parse/1`'s own moduledoc names directly:
-  "no kind's grammar fragment is merged in (`ScryCore.GrammarCompose`
-  exists, but nothing calls it here yet)." This is the first real thing
-  that does.
+  entry point for anything outside this package that only needs to
+  parse -- it closes the gap `ScryCore.parse/1`'s own moduledoc names
+  directly: "no kind's grammar fragment is merged in (`ScryCore.
+  GrammarCompose` exists, but nothing calls it here yet)." This was the
+  first real thing that did. `ScryTimeSeries.Executor.run/5` is the
+  intended entry point for anything that also needs to *execute* a
+  parsed query -- `LAST` means nothing to `ScryCore.Executor` on its
+  own, that module's own moduledoc has the full "why a separate
+  executor, not a special case in core" reasoning.
   """
 
   alias ScryCore.{CombinedQuery, Query}
@@ -20,11 +25,14 @@ defmodule ScryTimeSeries do
   handling), using `ScryTimeSeries.Grammar.Compiled` -- checked-in,
   pre-generated from core merged with this package's own fragment (see
   `ScryTimeSeries.Grammar`'s own moduledoc). A query using `LAST
-  <duration>` resolves it into `query.variant.select_ep1a` (`{:last,
-  seconds}`, an exact rational number of seconds); a query with no
-  `LAST` at all behaves exactly as `ScryCore.parse/1` already does,
-  since every one of core's own rules is unchanged by this package's
-  own composition.
+  <duration> OF <field>` resolves it into `query.variant.select_ep1a`
+  (`{:last, {:duration, seconds}, field}`, `seconds` an exact rational
+  number); `LAST <from> TO <to> OF <field>` resolves to `{:last,
+  {:range, from, to}, field}` instead. A query with no `LAST` at all
+  behaves exactly as `ScryCore.parse/1` already does, since every one
+  of core's own rules is unchanged by this package's own composition.
+  Neither form is executed by `parse/1` itself -- see `ScryTimeSeries.
+  Executor.run/5` for that.
   """
   @spec parse(String.t()) :: {:ok, Query.t() | CombinedQuery.t()} | {:error, term()}
   def parse(source) when is_binary(source) do
