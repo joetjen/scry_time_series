@@ -36,8 +36,15 @@ composition machinery this composes against lives in
 query.variant.select_ep1a
 # {:last, {:duration, 300}, "timestamp"}  -- 5 minutes, in exact seconds
 
-{:ok, rows} = ScryTimeSeries.Executor.run(query, MyEngine, conn)
+{:ok, cursor} = ScryTimeSeries.Executor.run(query, MyEngine, conn)
+rows = ScryCore.Cursor.to_list(cursor)
 ```
+
+`ScryTimeSeries.Executor.run/5` returns a lazy `ScryCore.Cursor.t()`
+now, not a materialized list — the same widened contract
+`ScryCore.Executor.run/4` (which it delegates to) already has, see
+`scry_core`'s own `ScryCore.Cursor` moduledoc for the full pull-based
+API.
 
 A query with no `LAST` at all parses (and executes) exactly the way
 `ScryCore.parse/1`/`ScryCore.Executor.run/4` already handle it —

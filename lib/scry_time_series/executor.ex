@@ -83,14 +83,17 @@ defmodule ScryTimeSeries.Executor do
   anywhere in `query_or_combined`'s own tree into an ordinary
   `predicate()` first (this module's own moduledoc has the full
   mechanics), then delegates entirely to `ScryCore.Executor.run/4` --
-  the returned rows, and every error shape, are exactly what that
-  function would produce for the already-lowered query. `now` is the
-  instant the duration form's own trailing window is computed against;
-  irrelevant (never read) for a query using only the range form, or no
-  `LAST` at all.
+  the returned `ScryCore.Cursor.t()`, and every error shape, are
+  exactly what that function would produce for the already-lowered
+  query (including a lazily-raised `ScryCore.Executor.QueryError` once
+  a caller pulls far enough to reach it -- this module never touches
+  the cursor itself, so that laziness is unaffected by the `LAST`
+  lowering pass above it). `now` is the instant the duration form's
+  own trailing window is computed against; irrelevant (never read) for
+  a query using only the range form, or no `LAST` at all.
   """
   @spec run(Query.t() | CombinedQuery.t(), module(), term(), map(), DateTime.t()) ::
-          {:ok, [ScryCore.EngineBehaviour.row()]} | {:error, term()}
+          {:ok, ScryCore.Cursor.t()} | {:error, term()}
   def run(query_or_combined, engine_module, conn, params \\ %{}, now \\ DateTime.utc_now()) do
     query_or_combined
     |> rewrite(now)

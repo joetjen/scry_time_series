@@ -42,13 +42,22 @@ defmodule ScryTimeSeries.ExecutorTest do
     %{conn: %{["metrics"] => @metrics}}
   end
 
+  # `ScryTimeSeries.Executor.run/5` (and `ScryCore.Executor.run/4`,
+  # which it delegates to) return a lazy `ScryCore.Cursor.t()` now, not
+  # `{:ok, [row()]}` -- drains it back to this suite's own
+  # long-established shape.
+  defp materialize({:ok, cursor}), do: {:ok, ScryCore.Cursor.to_list(cursor)}
+  defp materialize({:error, _} = err), do: err
+
   test "LAST <duration> OF <field> keeps only rows within the trailing window of `now`", %{
     conn: conn
   } do
     assert {:ok, query} =
              ScryTimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host, value }")
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now)
+    assert {:ok, rows} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+
     assert rows == [%{"host" => "a", "value" => 1}]
   end
 
@@ -58,7 +67,7 @@ defmodule ScryTimeSeries.ExecutorTest do
                "SELECT metrics LAST 2025-12-31T00:00:00Z TO 2026-01-01T11:55:00Z OF timestamp { host, value }"
              )
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn)
+    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
 
     assert Enum.sort(rows) ==
              Enum.sort([%{"host" => "b", "value" => 2}, %{"host" => "c", "value" => 3}])
@@ -67,8 +76,12 @@ defmodule ScryTimeSeries.ExecutorTest do
   test "no LAST at all behaves exactly as ScryCore.Executor.run/4 already would", %{conn: conn} do
     assert {:ok, query} = ScryTimeSeries.parse("SELECT metrics { host, value }")
 
-    assert {:ok, via_ts_executor} = ScryTimeSeries.Executor.run(query, FakeEngine, conn)
-    assert {:ok, via_core_executor} = ScryCore.Executor.run(query, FakeEngine, conn)
+    assert {:ok, via_ts_executor} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
+
+    assert {:ok, via_core_executor} =
+             ScryCore.Executor.run(query, FakeEngine, conn) |> materialize()
+
     assert via_ts_executor == via_core_executor
   end
 
@@ -78,7 +91,9 @@ defmodule ScryTimeSeries.ExecutorTest do
                "SELECT metrics LAST 5m OF timestamp WHERE value > 10 { host, value }"
              )
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now)
+    assert {:ok, rows} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+
     # Host "a" is inside the LAST window but fails value > 10.
     assert rows == []
   end
@@ -91,7 +106,9 @@ defmodule ScryTimeSeries.ExecutorTest do
                "WITH recent = SELECT metrics LAST 5m OF timestamp { host } SELECT recent { host }"
              )
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now)
+    assert {:ok, rows} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+
     assert rows == [%{"host" => "a"}]
   end
 
@@ -106,7 +123,9 @@ defmodule ScryTimeSeries.ExecutorTest do
                "SELECT hosts { id, SELECT metrics LAST 5m OF timestamp WHERE host = hosts.id { value } }"
              )
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now)
+    assert {:ok, rows} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+
     assert rows == [%{"id" => "a", "metrics" => [%{"value" => 1}]}]
   end
 
@@ -124,7 +143,9 @@ defmodule ScryTimeSeries.ExecutorTest do
     conn = %{["metrics"] => raw_string_rows}
 
     assert {:ok, query} = ScryTimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host }")
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now)
+
+    assert {:ok, rows} =
+             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     # `{:cmp, :ge, path, threshold}`'s own left-hand side is the row's
     # *own* field value, compared against the (real `DateTime.t()`)
@@ -147,6 +168,6 @@ defmodule ScryTimeSeries.ExecutorTest do
     query = Query.new(["metrics"]) |> Query.select([{:field, ["host"]}])
 
     assert {:error, {:no_such_source, ["metrics"]}} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, %{})
+             ScryTimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
   end
 end
