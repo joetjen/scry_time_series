@@ -1,6 +1,6 @@
 ; This file is the hand-written SOURCE for a generated file:
-; `lib/scry_time_series/grammar/compiled.ex` (`ScryTimeSeries.Grammar.
-; Compiled`, what `ScryTimeSeries.parse/1` actually runs queries
+; `lib/scry_time_series/grammar/compiled.ex` (`Scry.TimeSeries.Grammar.
+; Compiled`, what `Scry.TimeSeries.parse/1` actually runs queries
 ; through) is produced from this file (merged with core's own grammar)
 ; by `priv/gen/generate_compiled_grammar.exs` -- after editing anything
 ; below, run `mix run priv/gen/generate_compiled_grammar.exs` and
@@ -15,11 +15,11 @@
 ; why.
 ;
 ; `@root`/`@grammar` are both required pragmas per the Aether guide,
-; but both are discarded once merged with core (ScryCore.GrammarCompose
+; but both are discarded once merged with core (Scry.Core.GrammarCompose
 ; .merge/2's own moduledoc: "keeping core's root/skip/engine/
 ; case_insensitive"). `@root select_ep1a` here is just what lets THIS
 ; file parse and analyze completely on its own, standalone, before
-; ever being merged -- ScryTimeSeries.Grammar's own test coverage
+; ever being merged -- Scry.TimeSeries.Grammar's own test coverage
 ; parses core's real query text through the *merged* grammar, not this
 ; file in isolation.
 @grammar "scry_time_series"
@@ -32,7 +32,7 @@
 ; `@skip` validation (it bakes default skip-splicing into a rule's IR
 ; at *parse* time, using whichever token is active in *that file*),
 ; discarded at merge time in favor of core's own copy
-; (ScryCore.GrammarCompose's own moduledoc has the full "why" this
+; (Scry.Core.GrammarCompose's own moduledoc has the full "why" this
 ; session already worked out empirically building scry_core itself).
 COMMENT := "#" (!"\n" .)*
 TRIVIA  := (SPACE | COMMENT)*
@@ -48,7 +48,7 @@ TRIVIA  := (SPACE | COMMENT)*
 ; `KW_LAST`/`KW_OF`/`KW_TO` are this fragment's own plain literal
 ; tokens, not routed through core's `IDENT`/`KeywordRefiner` -- a
 ; fragment can't eagerly reference core's own `IDENT` from its own
-; file, the exact shape `ScryCore.GrammarComposeTest`'s own
+; file, the exact shape `Scry.Core.GrammarComposeTest`'s own
 ; `@time_series_like_fragment` fixture already proved safe
 ; (case-insensitivity still applies via this file's own
 ; `@case_insensitive` pragma).
@@ -63,10 +63,10 @@ TRIVIA  := (SPACE | COMMENT)*
 ; query. Neither form has an implicit "the" timestamp field -- core has
 ; no schema-registry-backed way to know one, and this variant
 ; deliberately doesn't invent a reserved field name either, so `OF
-; <field>` is mandatory on both. `ScryTimeSeries.Actions`' own
+; <field>` is mandatory on both. `Scry.TimeSeries.Actions`' own
 ; `select_ep1a` handler tags the result `{:last, bound, field}`, `bound`
 ; itself `{:duration, seconds}` or `{:range, from, to}` --
-; `ScryTimeSeries.Executor` (not `ScryCore.Executor`, which stays
+; `Scry.TimeSeries.Executor` (not `Scry.Core.Executor`, which stays
 ; completely unaware `LAST` exists at all) is what actually lowers this
 ; into an ordinary `predicate()` before execution.
 select_ep1a := KW_LAST bound:last_bound KW_OF field:field_name

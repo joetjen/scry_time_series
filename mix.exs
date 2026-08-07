@@ -1,4 +1,4 @@
-defmodule ScryTimeSeries.MixProject do
+defmodule Scry.TimeSeries.MixProject do
   use Mix.Project
 
   @version "0.1.0"
@@ -20,7 +20,7 @@ defmodule ScryTimeSeries.MixProject do
       deps: deps(),
       description: description(),
       package: package(),
-      name: "ScryTimeSeries",
+      name: "Scry.TimeSeries",
       docs: docs(),
       aliases: aliases(),
       test_coverage: [tool: ExCoveralls],
@@ -29,7 +29,7 @@ defmodule ScryTimeSeries.MixProject do
       # scan draws on the compiled app's own `:applications` list,
       # which a `runtime: false` dependency is deliberately excluded
       # from, even though it's still genuinely present and compiled in
-      # this (`:test`) env, and `ScryTimeSeries.Grammar`/the generator
+      # this (`:test`) env, and `Scry.TimeSeries.Grammar`/the generator
       # script still reference its types/functions directly.
       dialyzer: [plt_add_apps: [:mix, :ichor]]
     ]
@@ -49,7 +49,7 @@ defmodule ScryTimeSeries.MixProject do
       # A local path dependency, not a Hex version constraint, since
       # scry_core isn't published to Hex yet -- this package composes
       # its own grammar fragment against core's own unanalyzed grammar
-      # (ScryCore.Grammar.compile_unanalyzed/0, ScryCore.GrammarCompose.
+      # (Scry.Core.Grammar.compile_unanalyzed/0, Scry.Core.GrammarCompose.
       # merge/2), so it's the real dependency, not test-only. Switch to
       # a `~> x.y` Hex requirement once scry_core is actually published
       # (impl_spec.md's own dependency-versions convention).
@@ -58,11 +58,11 @@ defmodule ScryTimeSeries.MixProject do
       # === ICHOR (grammar compiler) ===
       # `ichor` was originally unscoped here (a real, non-`only:` dep),
       # for the same reason `scry_core`'s own copy of this comment
-      # (before it was fixed) explains: `ScryTimeSeries.Grammar.
+      # (before it was fixed) explains: `Scry.TimeSeries.Grammar.
       # compile/0` used to be the production parse path, calling
       # Ichor's raw pipeline (Aether.Parser, Grammar.Analysis) directly
-      # at runtime. Fixed the same way `scry_core` was: `ScryTimeSeries.
-      # parse/1` now runs queries through `ScryTimeSeries.Grammar.
+      # at runtime. Fixed the same way `scry_core` was: `Scry.TimeSeries.
+      # parse/1` now runs queries through `Scry.TimeSeries.Grammar.
       # Compiled`, a checked-in, pre-generated module (`priv/gen/
       # generate_compiled_grammar.exs` is its generator, run by hand).
       # The generated module only calls `ichor_runtime`, never `ichor`
@@ -105,7 +105,7 @@ defmodule ScryTimeSeries.MixProject do
         # without this flag Sobelow ignores the annotation entirely and
         # reports the finding anyway. Matches scry_core's own alias --
         # this package has the identical `File.read(path)` shape
-        # (`ScryTimeSeries.Grammar.compile/0`) that needs it.
+        # (`Scry.TimeSeries.Grammar.compile/0`) that needs it.
         "sobelow --skip",
         "test",
         "dialyzer"

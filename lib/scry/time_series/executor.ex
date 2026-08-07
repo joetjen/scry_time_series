@@ -1,9 +1,9 @@
-defmodule ScryTimeSeries.Executor do
+defmodule Scry.TimeSeries.Executor do
   @moduledoc """
   `LAST <duration> OF <field>` / `LAST <from> TO <to> OF <field>`'s own
-  execution (lang_spec.md §8.2) -- `run/5` here, not `ScryCore.Executor
+  execution (lang_spec.md §8.2) -- `run/5` here, not `Scry.Core.Executor
   .run/4` directly, is this package's own intended entry point once a
-  query might use `LAST` at all. `ScryCore.Executor` stays completely
+  query might use `LAST` at all. `Scry.Core.Executor` stays completely
   unaware `LAST` exists: this module *lowers* it into an ordinary
   `predicate()` (`{:cmp, :ge, [field], threshold}`, or an `{:and, ...}`
   of two such comparisons for the range form) folded into `wheres`
@@ -16,10 +16,10 @@ defmodule ScryTimeSeries.Executor do
   **Why lowering, not a parallel row-filtering step of its own:**
   `query.wheres` already composes with everything else in the pipeline
   (correlation, `GROUP BY`, nested `SELECT`) for free, entirely through
-  machinery `ScryCore.Executor` already has -- a `LAST`-derived
+  machinery `Scry.Core.Executor` already has -- a `LAST`-derived
   predicate is not a different *kind* of filter from an ordinary
   `WHERE`, just one this package generates instead of a person typing
-  it. Duplicating any part of `ScryCore.Executor`'s own filtering,
+  it. Duplicating any part of `Scry.Core.Executor`'s own filtering,
   correlation, or nested-execution logic here to apply `LAST`
   separately would be real, unnecessary work solving an already-solved
   problem.
@@ -27,10 +27,10 @@ defmodule ScryTimeSeries.Executor do
   **Walks the *whole* query tree, not just the top level.** `LAST` can
   appear on a nested `SELECT` body item or inside a `WITH` binding's
   own value, exactly as validly as at the top -- `rewrite/2` recurses
-  into `select` (a nested `%ScryCore.Query{}` body item) and
-  `with_bindings` (each value already `Query.t()`, `ScryCore.
+  into `select` (a nested `%Scry.Core.Query{}` body item) and
+  `with_bindings` (each value already `Query.t()`, `Scry.Core.
   CombinedQuery`'s own moduledoc: a combinator never appears in either
-  position) before `ScryCore.Executor.run/4` ever sees the tree, so a
+  position) before `Scry.Core.Executor.run/4` ever sees the tree, so a
   `LAST` three levels deep gets lowered exactly the same way a
   top-level one does -- one pre-pass, not a special case duplicated at
   every nesting depth.
@@ -46,7 +46,7 @@ defmodule ScryTimeSeries.Executor do
   **The one real, found-not-invented data-typing requirement this
   surfaces, worth stating plainly:** a `LAST` predicate's own
   threshold is a real `DateTime.t()` (`DATE`'s own token shape, lang_
-  spec.md §4), and `ScryCore.Executor`'s own comparison logic
+  spec.md §4), and `Scry.Core.Executor`'s own comparison logic
   (`term_order/2`) has real, correct handling for `DateTime`-vs-
   `DateTime`/`NaiveDateTime`-vs-`NaiveDateTime` -- but *not* for a raw
   `String.t()` compared against a `DateTime`. A source whose own
@@ -72,20 +72,20 @@ defmodule ScryTimeSeries.Executor do
   rather than a person writing it, so it's worth stating explicitly
   here: a time-series source needs its own
   timestamp field to already be a real, parsed value by the time
-  `ScryCore.EngineBehaviour.fetch/2` returns it, the same way any other
+  `Scry.Core.EngineBehaviour.fetch/2` returns it, the same way any other
   properly-typed backend column would be.
   """
 
-  alias ScryCore.{CombinedQuery, Executor, Query, Rational}
+  alias Scry.Core.{CombinedQuery, Executor, Query, Rational}
 
   @doc """
-  Like `ScryCore.Executor.run/4`, but lowers every `LAST` occurrence
+  Like `Scry.Core.Executor.run/4`, but lowers every `LAST` occurrence
   anywhere in `query_or_combined`'s own tree into an ordinary
   `predicate()` first (this module's own moduledoc has the full
-  mechanics), then delegates entirely to `ScryCore.Executor.run/4` --
-  the returned `ScryCore.Cursor.t()`, and every error shape, are
+  mechanics), then delegates entirely to `Scry.Core.Executor.run/4` --
+  the returned `Scry.Core.Cursor.t()`, and every error shape, are
   exactly what that function would produce for the already-lowered
-  query (including a lazily-raised `ScryCore.Executor.QueryError` once
+  query (including a lazily-raised `Scry.Core.Executor.QueryError` once
   a caller pulls far enough to reach it -- this module never touches
   the cursor itself, so that laziness is unaffected by the `LAST`
   lowering pass above it). `now` is the instant the duration form's
@@ -93,7 +93,7 @@ defmodule ScryTimeSeries.Executor do
   a query using only the range form, or no `LAST` at all.
   """
   @spec run(Query.t() | CombinedQuery.t(), module(), term(), map(), DateTime.t()) ::
-          {:ok, ScryCore.Cursor.t()} | {:error, term()}
+          {:ok, Scry.Core.Cursor.t()} | {:error, term()}
   def run(query_or_combined, engine_module, conn, params \\ %{}, now \\ DateTime.utc_now()) do
     query_or_combined
     |> rewrite(now)
@@ -138,7 +138,7 @@ defmodule ScryTimeSeries.Executor do
     {:and, {:cmp, :ge, path, from}, {:cmp, :le, path, to}}
   end
 
-  # `seconds` is an exact `ScryCore.Rational.t() | integer()` (`DURATION`'s
+  # `seconds` is an exact `Scry.Core.Rational.t() | integer()` (`DURATION`'s
   # own token shape) -- scaled to microseconds and rounded, since
   # `DateTime.add/3` needs a plain integer and Elixir's own `DateTime`
   # has no finer precision than that anyway (a duration finer than a

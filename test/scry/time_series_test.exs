@@ -1,25 +1,25 @@
-defmodule ScryTimeSeriesTest do
+defmodule Scry.TimeSeriesTest do
   use ExUnit.Case, async: true
 
-  alias ScryCore.{CombinedQuery, Query, Rational}
+  alias Scry.Core.{CombinedQuery, Query, Rational}
 
   test "LAST <duration> OF <field>, the lang_spec.md §8.2 header modifier, minutes" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse("SELECT metric LAST 5m OF timestamp { value }")
+             Scry.TimeSeries.parse("SELECT metric LAST 5m OF timestamp { value }")
 
     assert q.variant == %{select_ep1a: {:last, {:duration, 300}, "timestamp"}}
   end
 
   test "LAST <duration> OF <field>, a sub-second duration resolves to an exact rational" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse("SELECT metric LAST 500ms OF timestamp { value }")
+             Scry.TimeSeries.parse("SELECT metric LAST 500ms OF timestamp { value }")
 
     assert q.variant == %{select_ep1a: {:last, {:duration, Rational.new(1, 2)}, "timestamp"}}
   end
 
   test "LAST <from> TO <to> OF <field>, the range form" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metric LAST 2026-01-01T00:00:00Z TO 2026-01-02T00:00:00Z OF timestamp { value }"
              )
 
@@ -31,19 +31,19 @@ defmodule ScryTimeSeriesTest do
 
   test "OF accepts a backtick-escaped field name, same as any other keyword collision" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse("SELECT metric LAST 5m OF `select` { value }")
+             Scry.TimeSeries.parse("SELECT metric LAST 5m OF `select` { value }")
 
     assert q.variant == %{select_ep1a: {:last, {:duration, 300}, "select"}}
   end
 
   test "LAST/OF/TO are case-insensitive, matching every other structural keyword" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse("SELECT metric last 1h of timestamp { value }")
+             Scry.TimeSeries.parse("SELECT metric last 1h of timestamp { value }")
 
     assert q.variant == %{select_ep1a: {:last, {:duration, 3600}, "timestamp"}}
 
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metric LAST 2026-01-01T00:00:00Z to 2026-01-02T00:00:00Z of timestamp { value }"
              )
 
@@ -53,8 +53,8 @@ defmodule ScryTimeSeriesTest do
            }
   end
 
-  test "a plain query with no LAST at all parses exactly as ScryCore.parse/1 already would" do
-    assert {:ok, %Query{} = q} = ScryTimeSeries.parse("SELECT metric { value }")
+  test "a plain query with no LAST at all parses exactly as Scry.Core.parse/1 already would" do
+    assert {:ok, %Query{} = q} = Scry.TimeSeries.parse("SELECT metric { value }")
     assert q.variant == %{}
     assert q.source == ["metric"]
     assert q.select == [{:field, ["value"]}]
@@ -62,7 +62,9 @@ defmodule ScryTimeSeriesTest do
 
   test "LAST combined with a real WHERE clause -- the merged grammar still runs core's own logic" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse("SELECT metric LAST 5m OF timestamp WHERE value > 10 { value }")
+             Scry.TimeSeries.parse(
+               "SELECT metric LAST 5m OF timestamp WHERE value > 10 { value }"
+             )
 
     assert q.variant == %{select_ep1a: {:last, {:duration, 300}, "timestamp"}}
     assert q.wheres == [{:cmp, :gt, ["value"], 10}]
@@ -70,7 +72,7 @@ defmodule ScryTimeSeriesTest do
 
   test "LAST combined with GROUP BY and a real aggregate" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metric LAST 1h OF timestamp GROUP BY region { region, total: avg(value) }"
              )
 
@@ -85,7 +87,7 @@ defmodule ScryTimeSeriesTest do
 
   test "a document-level construct (WITH) untouched by the EP1(a) extension point, through the delegated Actions module" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "WITH recent = SELECT metric LAST 5m OF timestamp { value } SELECT recent { value }"
              )
 
@@ -98,7 +100,7 @@ defmodule ScryTimeSeriesTest do
 
   test "a combinator (UNION) also composes correctly, returning a real %CombinedQuery{}" do
     assert {:ok, %CombinedQuery{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metric LAST 5m OF timestamp { value } UNION SELECT other_metric { value }"
              )
 
@@ -108,7 +110,7 @@ defmodule ScryTimeSeriesTest do
 
   test "TYPE/FRAGMENT declarations, built entirely by core, still work through delegation" do
     assert {:ok, %Query{} = q} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "TYPE Metric { value: Int } FRAGMENT v { value } SELECT metric LAST 5m OF timestamp { ...v }"
              )
 
@@ -118,20 +120,20 @@ defmodule ScryTimeSeriesTest do
   end
 
   test "a malformed LAST (missing duration) is a clear parse error" do
-    assert {:error, _} = ScryTimeSeries.parse("SELECT metric LAST OF timestamp { value }")
+    assert {:error, _} = Scry.TimeSeries.parse("SELECT metric LAST OF timestamp { value }")
   end
 
   test "a LAST missing its own OF <field> is a clear parse error -- neither form has an implicit timestamp field" do
-    assert {:error, _} = ScryTimeSeries.parse("SELECT metric LAST 5m { value }")
+    assert {:error, _} = Scry.TimeSeries.parse("SELECT metric LAST 5m { value }")
 
     assert {:error, _} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metric LAST 2026-01-01T00:00:00Z TO 2026-01-02T00:00:00Z { value }"
              )
   end
 
   test "LAST used after WHERE (not its own nominated position) is a parse error" do
     assert {:error, _} =
-             ScryTimeSeries.parse("SELECT metric WHERE value > 1 LAST 5m OF timestamp { value }")
+             Scry.TimeSeries.parse("SELECT metric WHERE value > 1 LAST 5m OF timestamp { value }")
   end
 end

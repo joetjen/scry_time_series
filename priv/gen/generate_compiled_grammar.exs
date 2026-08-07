@@ -1,4 +1,4 @@
-# Generator source for `lib/scry_time_series/grammar/compiled.ex` --
+# Generator source for `lib/scry/time_series/grammar/compiled.ex` --
 # that file is generated, checked in, and must never be hand-edited
 # (see its own banner). Run this script (`mix run
 # priv/gen/generate_compiled_grammar.exs`) after changing `priv/
@@ -12,27 +12,27 @@
 #
 # One extra step `scry_core`'s own copy of this script doesn't need:
 # this package's own fragment has to be parsed and merged with core's
-# grammar (`ScryCore.Grammar.compile_unanalyzed/0` + `ScryCore.
+# grammar (`Scry.Core.Grammar.compile_unanalyzed/0` + `Scry.Core.
 # GrammarCompose.merge/2`, both existing/unchanged) *before* codegen --
 # `Ichor.generate_from_grammar/2`, not `Ichor.generate/3`, is the right
 # entry point for an already-parsed-but-unanalyzed `%Aether.Grammar{}`,
-# same as `ScryTimeSeries.Grammar.compile/0` already does at (formerly
+# same as `Scry.TimeSeries.Grammar.compile/0` already does at (formerly
 # the only) runtime.
 #
 # Why a manually-run `.exs` script, not an automatic Mix compiler:
-# see `ScryCore.Grammar`'s own moduledoc (in `scry_core`) for the full
+# see `Scry.Core.Grammar`'s own moduledoc (in `scry_core`) for the full
 # "any module calling Ichor.* has to live somewhere Mix compiles
 # unconditionally, including as a downstream package's dependency"
 # reasoning -- identical here.
 
-frag_path = ScryTimeSeries.Grammar.grammar_path()
+frag_path = Scry.TimeSeries.Grammar.grammar_path()
 {:ok, fragment} = Aether.Parser.parse(File.read!(frag_path), frag_path)
-{:ok, core} = ScryCore.Grammar.compile_unanalyzed()
-{:ok, merged} = ScryCore.GrammarCompose.merge(core, fragment)
+{:ok, core} = Scry.Core.Grammar.compile_unanalyzed()
+{:ok, merged} = Scry.Core.GrammarCompose.merge(core, fragment)
 
-body = Ichor.generate_from_grammar(merged, ScryTimeSeries.Actions)
+body = Ichor.generate_from_grammar(merged, Scry.TimeSeries.Actions)
 
-# See `ScryCore.Grammar`'s own generator script for what/why this does
+# See `Scry.Core.Grammar`'s own generator script for what/why this does
 # -- identical, `Mix.Tasks.Ichor.Gen`'s own `publicize/1`.
 publicize = fn body ->
   Macro.postwalk(body, fn
@@ -43,7 +43,7 @@ end
 
 text =
   quote do
-    defmodule ScryTimeSeries.Grammar.Compiled do
+    defmodule Scry.TimeSeries.Grammar.Compiled do
       @moduledoc false
       unquote(publicize.(body))
     end
@@ -61,7 +61,7 @@ banner = """
 # command above and the test suite instead.
 """
 
-out = Path.join(__DIR__, "../../lib/scry_time_series/grammar/compiled.ex") |> Path.expand()
+out = Path.join(__DIR__, "../../lib/scry/time_series/grammar/compiled.ex") |> Path.expand()
 File.mkdir_p!(Path.dirname(out))
 File.write!(out, banner <> text <> "\n")
 Mix.shell().info("* creating #{out}")

@@ -1,12 +1,12 @@
-defmodule ScryTimeSeries.ExecutorTest do
+defmodule Scry.TimeSeries.ExecutorTest do
   @moduledoc """
-  `ScryTimeSeries.Executor.run/5` -- `LAST`'s own two forms (lang_spec.
+  `Scry.TimeSeries.Executor.run/5` -- `LAST`'s own two forms (lang_spec.
   md §8.2) actually filtering rows, not just parsing: the duration form
   against an explicit `now`, the range form, `LAST`'s own absence
-  behaving identically to `ScryCore.Executor.run/4`, and the recursive
+  behaving identically to `Scry.Core.Executor.run/4`, and the recursive
   rewrite reaching a nested `SELECT` body item and a `WITH` binding's
   own value, not just the top-level query. The one real, documented
-  data-typing requirement `ScryTimeSeries.Executor`'s own moduledoc
+  data-typing requirement `Scry.TimeSeries.Executor`'s own moduledoc
   flags (a raw-string-stored timestamp field makes `LAST` silently
   filter *nothing*, not the reverse -- Erlang's own term order puts
   every string above every `DateTime` struct unconditionally) gets a
@@ -15,11 +15,11 @@ defmodule ScryTimeSeries.ExecutorTest do
 
   use ExUnit.Case, async: true
 
-  alias ScryCore.Query
+  alias Scry.Core.Query
 
   defmodule FakeEngine do
     @moduledoc false
-    @behaviour ScryCore.EngineBehaviour
+    @behaviour Scry.Core.EngineBehaviour
 
     @impl true
     def fetch(data, source) do
@@ -42,57 +42,57 @@ defmodule ScryTimeSeries.ExecutorTest do
     %{conn: %{["metrics"] => @metrics}}
   end
 
-  # `ScryTimeSeries.Executor.run/5` (and `ScryCore.Executor.run/4`,
-  # which it delegates to) return a lazy `ScryCore.Cursor.t()` now, not
+  # `Scry.TimeSeries.Executor.run/5` (and `Scry.Core.Executor.run/4`,
+  # which it delegates to) return a lazy `Scry.Core.Cursor.t()` now, not
   # `{:ok, [row()]}` -- drains it back to this suite's own
   # long-established shape.
-  defp materialize({:ok, cursor}), do: {:ok, ScryCore.Cursor.to_list(cursor)}
+  defp materialize({:ok, cursor}), do: {:ok, Scry.Core.Cursor.to_list(cursor)}
   defp materialize({:error, _} = err), do: err
 
   test "LAST <duration> OF <field> keeps only rows within the trailing window of `now`", %{
     conn: conn
   } do
     assert {:ok, query} =
-             ScryTimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host, value }")
+             Scry.TimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host, value }")
 
     assert {:ok, rows} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     assert rows == [%{"host" => "a", "value" => 1}]
   end
 
   test "LAST <from> TO <to> OF <field> keeps only rows inside the absolute range", %{conn: conn} do
     assert {:ok, query} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metrics LAST 2025-12-31T00:00:00Z TO 2026-01-01T11:55:00Z OF timestamp { host, value }"
              )
 
-    assert {:ok, rows} = ScryTimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
+    assert {:ok, rows} = Scry.TimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
 
     assert Enum.sort(rows) ==
              Enum.sort([%{"host" => "b", "value" => 2}, %{"host" => "c", "value" => 3}])
   end
 
-  test "no LAST at all behaves exactly as ScryCore.Executor.run/4 already would", %{conn: conn} do
-    assert {:ok, query} = ScryTimeSeries.parse("SELECT metrics { host, value }")
+  test "no LAST at all behaves exactly as Scry.Core.Executor.run/4 already would", %{conn: conn} do
+    assert {:ok, query} = Scry.TimeSeries.parse("SELECT metrics { host, value }")
 
     assert {:ok, via_ts_executor} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
 
     assert {:ok, via_core_executor} =
-             ScryCore.Executor.run(query, FakeEngine, conn) |> materialize()
+             Scry.Core.Executor.run(query, FakeEngine, conn) |> materialize()
 
     assert via_ts_executor == via_core_executor
   end
 
   test "LAST combined with a real WHERE clause -- both filters apply", %{conn: conn} do
     assert {:ok, query} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT metrics LAST 5m OF timestamp WHERE value > 10 { host, value }"
              )
 
     assert {:ok, rows} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     # Host "a" is inside the LAST window but fails value > 10.
     assert rows == []
@@ -102,12 +102,12 @@ defmodule ScryTimeSeries.ExecutorTest do
     conn: conn
   } do
     assert {:ok, query} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "WITH recent = SELECT metrics LAST 5m OF timestamp { host } SELECT recent { host }"
              )
 
     assert {:ok, rows} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     assert rows == [%{"host" => "a"}]
   end
@@ -119,12 +119,12 @@ defmodule ScryTimeSeries.ExecutorTest do
     conn = Map.put(conn, ["hosts"], hosts)
 
     assert {:ok, query} =
-             ScryTimeSeries.parse(
+             Scry.TimeSeries.parse(
                "SELECT hosts { id, SELECT metrics LAST 5m OF timestamp WHERE host = hosts.id { value } }"
              )
 
     assert {:ok, rows} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     assert rows == [%{"id" => "a", "metrics" => [%{"value" => 1}]}]
   end
@@ -142,14 +142,14 @@ defmodule ScryTimeSeries.ExecutorTest do
 
     conn = %{["metrics"] => raw_string_rows}
 
-    assert {:ok, query} = ScryTimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host }")
+    assert {:ok, query} = Scry.TimeSeries.parse("SELECT metrics LAST 5m OF timestamp { host }")
 
     assert {:ok, rows} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
 
     # `{:cmp, :ge, path, threshold}`'s own left-hand side is the row's
     # *own* field value, compared against the (real `DateTime.t()`)
-    # threshold on the right -- `ScryCore.Executor`'s own `term_order/2`
+    # threshold on the right -- `Scry.Core.Executor`'s own `term_order/2`
     # has no clause for a raw string against a `DateTime`, so it falls
     # through to Erlang's generic total term order, where every
     # bitstring (a string) sorts *above* every map (a `DateTime` struct)
@@ -164,10 +164,10 @@ defmodule ScryTimeSeries.ExecutorTest do
     assert rows == [%{"host" => "ancient"}]
   end
 
-  test "an unknown source surfaces the same error ScryCore.Executor.run/4 already produces" do
+  test "an unknown source surfaces the same error Scry.Core.Executor.run/4 already produces" do
     query = Query.new(["metrics"]) |> Query.select([{:field, ["host"]}])
 
     assert {:error, {:no_such_source, ["metrics"]}} =
-             ScryTimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
+             Scry.TimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
   end
 end

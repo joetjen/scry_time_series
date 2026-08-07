@@ -1,12 +1,12 @@
-defmodule ScryTimeSeries.Actions do
+defmodule Scry.TimeSeries.Actions do
   @moduledoc """
   Turns the *merged* (core + this package's own fragment) parse tree
-  into a `%ScryCore.Query{}`, the exact same target `ScryCore.Actions`
+  into a `%Scry.Core.Query{}`, the exact same target `Scry.Core.Actions`
   produces alone -- this module owns exactly the rules `priv/grammar.
   aether` adds (`select_ep1a`, lang_spec.md §8.2's `LAST <duration> OF
   <field>` / `LAST <from> TO <to> OF <field>`, plus its own
   `last_bound`/`last_duration`/`last_range` helper rules) and delegates
-  every other rule/token straight through to `ScryCore.Actions`'s own
+  every other rule/token straight through to `Scry.Core.Actions`'s own
   functions, which already know how to handle the rest of the merged
   grammar (everything core itself defines).
 
@@ -15,10 +15,10 @@ defmodule ScryTimeSeries.Actions do
   handlers as the base case, each loaded kind's contributed handlers
   merged in by rule name") as future design -- nothing implements that
   yet anywhere in this ecosystem. This module takes the smaller,
-  concretely-verified path instead: `ScryCore.Actions.handle_rule/3`/
+  concretely-verified path instead: `Scry.Core.Actions.handle_rule/3`/
   `handle_token/3` are ordinary public functions, callable directly.
   One real kind isn't enough evidence yet for what a second one would
-  actually need generalized into a reusable `ScryCore.ActionsCompose`
+  actually need generalized into a reusable `Scry.Core.ActionsCompose`
   -- promote this shape once a second real kind package needs the same
   thing, not speculatively now.
 
@@ -30,18 +30,18 @@ defmodule ScryTimeSeries.Actions do
   match the *exact* `actions_module` passed to `Grammar.VM.run/4`,
   falls back to Ichor's own generic default (a single capture passed
   straight through, or a bare `%Ichor.Node{}` otherwise) --
-  `ScryCore.Actions` itself relies on exactly this for every bare
+  `Scry.Core.Actions` itself relies on exactly this for every bare
   alternation it defines no clause for (`predicate_lhs`, `field_name`,
   dozens more). A plain `handle_rule(rule, captures, ctx) ->
-  ScryCore.Actions.handle_rule(rule, captures, ctx)` catch-all breaks
+  Scry.Core.Actions.handle_rule(rule, captures, ctx)` catch-all breaks
   this: the `FunctionClauseError` it raises has `e.module ==
-  ScryCore.Actions`, which never matches `ScryTimeSeries.Actions` (the
+  Scry.Core.Actions`, which never matches `Scry.TimeSeries.Actions` (the
   module Ichor's own dispatcher is actually watching for), so Ichor
   re-raises instead of falling back -- confirmed by reproducing the
   exact crash (`field_name`, reached through a plain `SELECT metric
   LAST 5m { value }` query) before fixing it. The fix: catch
   `FunctionClauseError` here too, and once confirmed it's the *same*
-  "no clause in `ScryCore.Actions`" case, apply the identical fallback
+  "no clause in `Scry.Core.Actions`" case, apply the identical fallback
   Ichor's own dispatcher would have -- `default_handle_rule/3` below is
   a direct port of `ichor_runtime`'s own private function of the same
   name (its own public building blocks, `Ichor.Actions.eval_all/2` and
@@ -55,7 +55,7 @@ defmodule ScryTimeSeries.Actions do
 
   @impl true
   def handle_token(name, text, ctx) do
-    ScryCore.Actions.handle_token(name, text, ctx)
+    Scry.Core.Actions.handle_token(name, text, ctx)
   rescue
     e in FunctionClauseError ->
       if delegate_had_no_clause?(e, :handle_token) do
@@ -71,10 +71,10 @@ defmodule ScryTimeSeries.Actions do
   # `{:range, from, to}` (this module's own `last_bound`/`last_duration`/
   # `last_range` clauses below); `field` resolves through core's own
   # `field_name` rule, entirely core's -- no new field-name parsing
-  # written in this package at all. Neither `ScryCore.Query` nor
-  # `ScryCore.Executor` knows what `{:last, ...}` means -- it's just
-  # `query.variant.select_ep1a`, this package's own `ScryTimeSeries.
-  # Executor` (not `ScryCore.Executor`) is what actually lowers it into
+  # written in this package at all. Neither `Scry.Core.Query` nor
+  # `Scry.Core.Executor` knows what `{:last, ...}` means -- it's just
+  # `query.variant.select_ep1a`, this package's own `Scry.TimeSeries.
+  # Executor` (not `Scry.Core.Executor`) is what actually lowers it into
   # an ordinary `predicate()` before execution.
   @impl true
   def handle_rule(:select_ep1a, %{bound: bound_cap, field: field_cap}, ctx) do
@@ -101,7 +101,7 @@ defmodule ScryTimeSeries.Actions do
   end
 
   def handle_rule(rule, captures, ctx) do
-    ScryCore.Actions.handle_rule(rule, captures, ctx)
+    Scry.Core.Actions.handle_rule(rule, captures, ctx)
   rescue
     e in FunctionClauseError ->
       if delegate_had_no_clause?(e, :handle_rule) do
@@ -112,7 +112,7 @@ defmodule ScryTimeSeries.Actions do
   end
 
   defp delegate_had_no_clause?(%FunctionClauseError{} = e, expected_function) do
-    e.module == ScryCore.Actions and e.function == expected_function and e.arity == 3
+    e.module == Scry.Core.Actions and e.function == expected_function and e.arity == 3
   end
 
   # `default_handle_rule/3`/`build_node/3`: a direct port of

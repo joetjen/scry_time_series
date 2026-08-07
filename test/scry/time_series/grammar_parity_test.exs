@@ -1,9 +1,9 @@
-defmodule ScryTimeSeries.GrammarParityTest do
+defmodule Scry.TimeSeries.GrammarParityTest do
   @moduledoc """
   A permanent regression guard for the equivalence this session's own
-  scratch verification established (before switching `ScryTimeSeries.
+  scratch verification established (before switching `Scry.TimeSeries.
   parse/1` from the interpreted `Grammar.VM` path to the compiled
-  `ScryTimeSeries.Grammar.Compiled` path) between the two backends, for
+  `Scry.TimeSeries.Grammar.Compiled` path) between the two backends, for
   the *merged* core+time-series grammar specifically -- composition,
   not just a single grammar file, is the part `impl_spec.md` itself
   flags as most likely to surface a real divergence. See `scry_core`'s
@@ -12,10 +12,10 @@ defmodule ScryTimeSeries.GrammarParityTest do
 
   use ExUnit.Case, async: true
 
-  alias ScryTimeSeries.Grammar.Compiled
+  alias Scry.TimeSeries.Grammar.Compiled
 
   setup_all do
-    {:ok, analyzed} = ScryTimeSeries.Grammar.compile()
+    {:ok, analyzed} = Scry.TimeSeries.Grammar.compile()
     %{grammar: analyzed}
   end
 
@@ -33,8 +33,8 @@ defmodule ScryTimeSeries.GrammarParityTest do
   ]
 
   for {label, query} <- @queries do
-    test "#{label}: Grammar.VM and ScryTimeSeries.Grammar.Compiled agree", %{grammar: grammar} do
-      vm_result = Grammar.VM.run(grammar, unquote(query), ScryTimeSeries.Actions, nil)
+    test "#{label}: Grammar.VM and Scry.TimeSeries.Grammar.Compiled agree", %{grammar: grammar} do
+      vm_result = Grammar.VM.run(grammar, unquote(query), Scry.TimeSeries.Actions, nil)
       compiled_result = Compiled.run(unquote(query), nil)
 
       assert vm_result == compiled_result

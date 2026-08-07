@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: every module's own namespace changes from flat `ScryTimeSeries.*` concatenation to a nested `Scry.TimeSeries.*` root (`ScryTimeSeries.Executor` → `Scry.TimeSeries.Executor`, `ScryTimeSeries.Actions` → `Scry.TimeSeries.Actions`, `ScryTimeSeries.Grammar`/`.Compiled` → `Scry.TimeSeries.Grammar`/`.Compiled`), following `scry_core`'s own identical rename (`ScryCore.*` → `Scry.Core.*`) -- every reference to `scry_core`'s own modules throughout this package updated to match. A pure, mechanical rename -- zero behavior change. `lib/`/`test/` directory layout now mirrors the new module nesting (`lib/scry_time_series/executor.ex` → `lib/scry/time_series/executor.ex`), and `lib/scry/time_series/grammar/compiled.ex` regenerated fresh via `priv/gen/generate_compiled_grammar.exs` rather than hand-edited, per this project's own "never hand-edit a generated file" rule. The `:scry_time_series` OTP app name/atom in `mix.exs` is unaffected.
+
 ### Added
 
 - `LAST`'s own syntax gains a mandatory `OF <field>` (lang_spec.md §8.2 -- core has no schema-registry-backed way to know "the" timestamp field for an arbitrary source, and this variant deliberately doesn't invent a reserved one either), and a new second form: `LAST <from> TO <to> OF <field>`, an absolute range. `priv/grammar.aether`'s own `select_ep1a` now delegates to `last_bound := last_range | last_duration`; `KW_OF`/`KW_TO` are two new fragment-local literal tokens, the same shape `KW_LAST` already had. `ScryTimeSeries.Actions`' own `select_ep1a` handler tags the result `{:last, bound, field}`, `bound` itself `{:duration, seconds}` or `{:range, from, to}` (previously just `{:last, seconds}`, a breaking shape change to `query.variant.select_ep1a` -- anything reading it directly needs updating).
