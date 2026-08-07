@@ -26,6 +26,15 @@ defmodule ScryTimeSeries.Grammar do
   as an ordinary compiled dependency.
   """
 
+  # See ScryCore.Grammar's own identical `@compile {:no_warn_undefined,
+  # ...}` comment for the full reasoning -- `Aether.Parser.parse/2`/
+  # `Grammar.Analysis.run/1` are genuinely undefined when this module
+  # compiles as a dependency of a package that never declares `ichor`
+  # itself (e.g. `scry_test_engine_time_series`), and neither is ever
+  # actually called by such a consumer.
+  @compile {:no_warn_undefined, {Aether.Parser, :parse, 2}}
+  @compile {:no_warn_undefined, {Grammar.Analysis, :run, 1}}
+
   # See ScryCore.Grammar's own identical attribute/comment for why this
   # is registered rather than a bare module attribute, and why the
   # Sobelow skip below is justified the same way theirs is.
