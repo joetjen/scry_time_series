@@ -72,8 +72,8 @@ defmodule Scry.TimeSeries.Executor do
   rather than a person writing it, so it's worth stating explicitly
   here: a time-series source needs its own
   timestamp field to already be a real, parsed value by the time
-  `Scry.Core.EngineBehaviour.fetch/2` returns it, the same way any other
-  properly-typed backend column would be.
+  `Scry.Core.EngineBehaviour.execute/3` returns it, the same way any
+  other properly-typed backend column would be.
   """
 
   alias Scry.Core.{CombinedQuery, Executor, Query, Rational}

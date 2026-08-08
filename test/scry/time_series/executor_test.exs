@@ -18,14 +18,34 @@ defmodule Scry.TimeSeries.ExecutorTest do
   alias Scry.Core.Query
 
   defmodule FakeEngine do
-    @moduledoc false
+    @moduledoc """
+    A minimal `Scry.Core.EngineBehaviour.execute/3` test double -- `conn`
+    is a `%{source_path => rows}` map, delegating `WITH`/nested-`SELECT`
+    orchestration and flat-query execution straight to `Scry.Core.
+    QueryOps` (the same pattern `scry_core`'s own `Scry.Core.Test.
+    ReferenceEngine` uses), so these tests exercise `Scry.TimeSeries.
+    Executor`'s own `LAST`-lowering pass against a real, if generic,
+    `execute/3` rather than the old `fetch/2` contract this package
+    never actually depended on directly.
+    """
+
     @behaviour Scry.Core.EngineBehaviour
 
+    alias Scry.Core.{CombinedQuery, Query, QueryOps}
+
     @impl true
-    def fetch(data, source) do
-      case Map.fetch(data, source) do
-        {:ok, rows} -> {:ok, rows}
-        :error -> {:error, {:no_such_source, source}}
+    def execute(data, %CombinedQuery{} = combined, params),
+      do: QueryOps.run_document(data, combined, params, __MODULE__)
+
+    def execute(data, %Query{} = query, params) do
+      if Enum.any?(query.select, &match?(%Query{}, &1)) or
+           (match?([_], query.source) and Map.has_key?(query.with_bindings, hd(query.source))) do
+        QueryOps.run_document(data, query, params, __MODULE__)
+      else
+        case Map.fetch(data, query.source) do
+          {:ok, rows} -> QueryOps.run_flat(rows, query, params)
+          :error -> {:error, {:query_error, {:no_such_source, query.source}}}
+        end
       end
     end
   end
@@ -167,7 +187,7 @@ defmodule Scry.TimeSeries.ExecutorTest do
   test "an unknown source surfaces the same error Scry.Core.Executor.run/4 already produces" do
     query = Query.new(["metrics"]) |> Query.select([{:field, ["host"]}])
 
-    assert {:error, {:no_such_source, ["metrics"]}} =
+    assert {:error, {:query_error, {:no_such_source, ["metrics"]}}} =
              Scry.TimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
   end
 end
