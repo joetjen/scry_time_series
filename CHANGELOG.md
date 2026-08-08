@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `test/scry/time_series_test.exs` gains a real, end-to-end test of `scry_core`'s new compile-time category check (`Scry.Core.TypeCheck`, lang_spec.md §7) through actual query *text* -- `scry_core`'s own grammar can never populate `:variant` on its own (no kind fragment loaded there), so a source declared `TYPE ...: relational`/`TYPE ...: olap` (the two kinds permanently documented as structurally incapable of ever having EP1/EP2 vocabulary) while also using this package's own `LAST` is only reachable through a real kind package's own grammar, this one being the first with one. Confirms the failure fires for both degenerate kinds, stays inert for an unmatched `TYPE` name, and never fires absent a `kind` tag at all.
+
 ### Changed
 
 - Validated against `scry_core`'s new single authoritative `Scry.Core.EngineBehaviour.execute/3` callback (replacing `fetch/2,3,4`/`aggregate/5` entirely -- see `scry_core`'s own `CHANGELOG.md`). `Scry.TimeSeries.Executor.run/5` needed no logic changes at all: it already ends in a thin `Executor.run(engine_module, conn, params)` delegation, and never called any `EngineBehaviour` callback directly itself, so this is a validation pass, not a rewrite. Its own moduledoc's one reference to `EngineBehaviour.fetch/2` is updated to `execute/3` to match. `test/scry/time_series/executor_test.exs`'s own `FakeEngine` test double is rewritten from the old `fetch/2` callback to a real `execute/3` delegating to `Scry.Core.QueryOps` (mirroring `scry_core`'s own `Scry.Core.Test.ReferenceEngine`), and its "unknown source" test updated to the new two-constructor error shape (`{:query_error, {:no_such_source, source}}}`, not a bare `{:no_such_source, source}}`).

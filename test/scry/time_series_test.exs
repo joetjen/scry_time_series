@@ -136,4 +136,45 @@ defmodule Scry.TimeSeriesTest do
     assert {:error, _} =
              Scry.TimeSeries.parse("SELECT metric WHERE value > 1 LAST 5m OF timestamp { value }")
   end
+
+  describe "Scry.Core.TypeCheck's category check (lang_spec.md §7), a real end-to-end case" do
+    # scry_core's own grammar can never populate `:variant` on its own
+    # (no kind fragment loaded there), so a real category-check failure
+    # through actual query *text* -- not a hand-built %Query{} struct --
+    # is only reachable through a kind package's own grammar, this one
+    # included. `relational`/`olap` are the two kinds permanently
+    # documented as structurally incapable of ever having EP1/EP2
+    # vocabulary (lang_spec.md §2/§7) -- `LAST` is exactly that.
+    test "a source declared TYPE ...: relational using LAST is a compile-time error" do
+      assert {:error, {:kind_category_mismatch, "metric", "relational", [:select_ep1a]}} =
+               Scry.TimeSeries.parse(
+                 "TYPE metric: relational { value: Int } SELECT metric LAST 5m OF timestamp { value }"
+               )
+    end
+
+    test "the same source declared TYPE ...: olap using LAST is also a compile-time error" do
+      assert {:error, {:kind_category_mismatch, "metric", "olap", [:select_ep1a]}} =
+               Scry.TimeSeries.parse(
+                 "TYPE metric: olap { value: Int } SELECT metric LAST 5m OF timestamp { value }"
+               )
+    end
+
+    test "an unmatched TYPE name (relational, but not this source) is inert, LAST still parses" do
+      assert {:ok, %Query{} = q} =
+               Scry.TimeSeries.parse(
+                 "TYPE Other: relational { value: Int } SELECT metric LAST 5m OF timestamp { value }"
+               )
+
+      assert q.variant == %{select_ep1a: {:last, {:duration, 300}, "timestamp"}}
+    end
+
+    test "a TYPE with no kind tag at all never triggers the category check, LAST still parses" do
+      assert {:ok, %Query{} = q} =
+               Scry.TimeSeries.parse(
+                 "TYPE metric { value: Int } SELECT metric LAST 5m OF timestamp { value }"
+               )
+
+      assert q.variant == %{select_ep1a: {:last, {:duration, 300}, "timestamp"}}
+    end
+  end
 end
