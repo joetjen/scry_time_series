@@ -15,7 +15,7 @@ defmodule Scry.TimeSeries.ExecutorTest do
 
   use ExUnit.Case, async: true
 
-  alias Scry.Core.Query
+  alias Scry.Core.{Query, Rational}
 
   defmodule FakeEngine do
     @moduledoc """
@@ -189,5 +189,53 @@ defmodule Scry.TimeSeries.ExecutorTest do
 
     assert {:error, {:query_error, {:no_such_source, ["metrics"]}}} =
              Scry.TimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
+  end
+
+  describe "rate(<duration>) (lang_spec.md §5.8/§8.2, scry_core's own built-in aggregate)" do
+    # host "a": 4 rows spanning exactly 120s -- rate(30s) = 4*30/120 = 1.
+    # host "b": 3 rows spanning exactly 60s -- rate(30s) = 3*30/60 = 1.5.
+    # host "c": its one row sits well outside LAST 5m's own trailing
+    # window -- proves LAST's filter runs *before* GROUP BY/rate ever
+    # sees it, not that rate happens to also reject it.
+    @rate_metrics [
+      %{"host" => "a", "timestamp" => DateTime.add(@now, -240, :second)},
+      %{"host" => "a", "timestamp" => DateTime.add(@now, -200, :second)},
+      %{"host" => "a", "timestamp" => DateTime.add(@now, -160, :second)},
+      %{"host" => "a", "timestamp" => DateTime.add(@now, -120, :second)},
+      %{"host" => "b", "timestamp" => DateTime.add(@now, -90, :second)},
+      %{"host" => "b", "timestamp" => DateTime.add(@now, -60, :second)},
+      %{"host" => "b", "timestamp" => DateTime.add(@now, -30, :second)},
+      %{"host" => "c", "timestamp" => DateTime.add(@now, -3600, :second)}
+    ]
+
+    test "the lang_spec.md §8.2 worked example, end to end: LAST establishes the window, rate reads its own independent duration" do
+      conn = %{["metrics"] => @rate_metrics}
+
+      assert {:ok, query} =
+               Scry.TimeSeries.parse(
+                 "SELECT metrics LAST 5m OF timestamp GROUP BY host { host, r: rate(30s) }"
+               )
+
+      assert {:ok, rows} =
+               Scry.TimeSeries.Executor.run(query, FakeEngine, conn, %{}, @now) |> materialize()
+
+      # host "c" doesn't appear at all -- LAST already excluded its one
+      # row before GROUP BY ever ran, so there's no group left for it.
+      assert Enum.sort(rows) ==
+               Enum.sort([
+                 %{"host" => "a", "r" => 1},
+                 %{"host" => "b", "r" => Rational.new(3, 2)}
+               ])
+    end
+
+    test "rate(...) with no LAST clause anywhere in the query surfaces scry_core's own clear error" do
+      conn = %{["metrics"] => @rate_metrics}
+
+      assert {:ok, query} = Scry.TimeSeries.parse("SELECT metrics { r: rate(30s) }")
+
+      assert_raise ArgumentError, ~r/needs a LAST <duration> OF <field> clause/, fn ->
+        Scry.TimeSeries.Executor.run(query, FakeEngine, conn) |> materialize()
+      end
+    end
   end
 end

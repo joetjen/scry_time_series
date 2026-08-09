@@ -74,6 +74,19 @@ defmodule Scry.TimeSeries.Executor do
   timestamp field to already be a real, parsed value by the time
   `Scry.Core.EngineBehaviour.execute/3` returns it, the same way any
   other properly-typed backend column would be.
+
+  **`lower_last/2` also populates `query.time_field`**, a genuine
+  top-level `%Scry.Core.Query{}` field (unlike `variant`, which this
+  same function empties) that survives past this lowering pass --
+  `Scry.Core.QueryOps`'s own `rate(<duration>)` aggregate (lang_spec.md
+  §5.8) reads it to know which field to measure elapsed time against.
+  This package stays otherwise unaware of what `rate` does or how it
+  uses that value -- `lower_last/2` only ever supplies the field name
+  (the same `[field]` path already built for the `LAST` predicate
+  itself, not a second, independently-derived one), the same "kind-
+  specific executor lowers its own contribution, core stays otherwise
+  unaware" split this module's own moduledoc already describes for
+  `LAST` itself.
   """
 
   alias Scry.Core.{CombinedQuery, Executor, Query, Rational}
@@ -111,8 +124,15 @@ defmodule Scry.TimeSeries.Executor do
     do: %{combined | left: rewrite(left, now), right: rewrite(right, now)}
 
   defp lower_last(%Query{variant: %{select_ep1a: {:last, bound, field}} = variant} = query, now) do
-    predicate = last_predicate(bound, [field], now)
-    %{query | wheres: [predicate | query.wheres], variant: Map.delete(variant, :select_ep1a)}
+    path = [field]
+    predicate = last_predicate(bound, path, now)
+
+    %{
+      query
+      | wheres: [predicate | query.wheres],
+        variant: Map.delete(variant, :select_ep1a),
+        time_field: path
+    }
   end
 
   defp lower_last(%Query{} = query, _now), do: query

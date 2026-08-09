@@ -4,6 +4,8 @@
 
 ### Added
 
+- `rate(<duration>)` (lang_spec.md §8.2) now actually works, without needing the general EP2 auto-import mechanism this package's own `README.md` previously said it was blocked on — `scry_core` implements it as an ordinary built-in aggregate instead (unqualified and ungated by kind, alongside `sum`/`avg`/`count`), so it needed zero grammar changes here at all. This package's only involvement: `Scry.TimeSeries.Executor.lower_last/2` now also sets the new `%Scry.Core.Query{}.time_field` to `LAST`'s own `OF <field>` name (the same path already built for the `LAST` predicate itself), which is what `rate`'s own aggregate computation reads to know which field to measure elapsed time against — `rate`'s own duration argument is independent of `LAST`'s. `test/scry/time_series/executor_test.exs` covers the `lang_spec.md` §8.2 shape end to end through real query text, and confirms `rate(...)` with no `LAST` clause anywhere surfaces `scry_core`'s own clear error.
+
 - `test/scry/time_series_test.exs` gains a real, end-to-end test of `scry_core`'s new compile-time category check (`Scry.Core.TypeCheck`, lang_spec.md §7) through actual query *text* -- `scry_core`'s own grammar can never populate `:variant` on its own (no kind fragment loaded there), so a source declared `TYPE ...: relational`/`TYPE ...: olap` (the two kinds permanently documented as structurally incapable of ever having EP1/EP2 vocabulary) while also using this package's own `LAST` is only reachable through a real kind package's own grammar, this one being the first with one. Confirms the failure fires for both degenerate kinds, stays inert for an unmatched `TYPE` name, and never fires absent a `kind` tag at all.
 
 ### Changed

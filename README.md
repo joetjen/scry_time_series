@@ -9,18 +9,25 @@ extension-point composition machinery
 stand-ins `Scry.Core.GrammarComposeTest` uses.
 
 Scope, deliberately bounded: the `LAST <duration> OF <field>` / `LAST
-<from> TO <to> OF <field>` EP1(a) header modifier only. `rate(<duration>)`
-(lang_spec's other time-series keyword, an EP2 auto-imported call) needs
-a general auto-import resolution mechanism (bare `name(args)` → core's
-own built-ins, then each loaded kind's own auto-imported names) that
-doesn't exist anywhere in this ecosystem yet — a separate, later
-increment, not bundled in here. `LAST` itself is fully executable —
+<from> TO <to> OF <field>` EP1(a) header modifier is this package's own
+contribution. `LAST` is fully executable —
 `Scry.TimeSeries.Executor.run/5` lowers it into an ordinary predicate
 before delegating to `Scry.Core.Executor.run/4`, which stays completely
 unaware `LAST` exists at all. What this package proves is that grammar
 *and* Actions composition both work end to end for a real, separate
 library, and that a kind-specific executor can extend core's own
 execution without a special case inside core itself.
+
+`rate(<duration>)` (lang_spec's other time-series keyword) turned out
+**not** to need the EP2 auto-import mechanism the design originally
+assumed — it's an ordinary `scry_core`-owned built-in aggregate
+(alongside `sum`/`avg`/`count`), unqualified and ungated by kind, the
+same way every other aggregate already works. This package's only
+involvement is that `lower_last/2` also populates
+`%Scry.Core.Query{}.time_field` with `LAST`'s own `OF <field>` name —
+the field `rate`'s own aggregate computation measures elapsed time
+against — while staying otherwise completely unaware of what `rate`
+does with it.
 
 Source: <https://github.com/joetjen/scry_time_series>. Specs live in
 the separate [`scry`](https://github.com/joetjen/scry) repository; the
