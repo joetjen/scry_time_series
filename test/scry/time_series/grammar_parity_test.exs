@@ -29,7 +29,11 @@ defmodule Scry.TimeSeries.GrammarParityTest do
      "SELECT metrics LAST 2026-01-01T00:00:00Z TO 2026-01-02T00:00:00Z OF timestamp { value }"},
     {"a plain query with no LAST at all", "SELECT metrics { value }"},
     {"block comment (via a commented-out WITH decl) before a LAST query",
-     ";with x = SELECT y { z }\nSELECT metrics LAST 5m OF timestamp { value }"}
+     ";with x = SELECT y { z }\nSELECT metrics LAST 5m OF timestamp { value }"},
+    {"LAST <duration> OF <field>, body items separated by a bare newline, no comma",
+     "SELECT metrics LAST 5m OF timestamp {\n  region\n  value\n}"},
+    {"LAST <from> TO <to> OF <field>, body items separated by a bare newline, no comma",
+     "SELECT metrics LAST 2026-01-01T00:00:00Z TO 2026-01-02T00:00:00Z OF timestamp {\n  region\n  value\n}"}
   ]
 
   for {label, query} <- @queries do
