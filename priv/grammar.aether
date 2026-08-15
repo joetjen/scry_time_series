@@ -6,9 +6,9 @@
 ; below, run `mix run priv/gen/generate_compiled_grammar.exs` and
 ; re-run the test suite; never hand-edit the generated file itself.
 ;
-; scry_time_series's own grammar fragment (impl_spec.md §4) -- fills
+; scry_time_series's own grammar fragment -- fills
 ; core's EP1(a) extension point (`select_ep1a`, priv/grammar.aether's
-; own comment in scry_core) with lang_spec.md §8.2's `LAST <duration> OF
+; own comment in scry_core) with the `LAST <duration> OF
 ; <field>` / `LAST <from> TO <to> OF <field>` header modifier. `rate
 ; (<duration>)` (§8.2's other keyword, an EP2 auto-imported call) is
 ; deliberately not here -- see this package's own README/CHANGELOG for
@@ -53,11 +53,11 @@ TRIVIA  := (SPACE | COMMENT)*
 ; (case-insensitivity still applies via this file's own
 ; `@case_insensitive` pragma).
 ;
-; lang_spec.md §8.2's two `LAST` forms: a trailing window relative to
+; The two `LAST` forms: a trailing window relative to
 ; "now" (`LAST <duration> OF <field>`), or an absolute range (`LAST
 ; <from> TO <to> OF <field>`) -- deliberately redundant with an
 ; ordinary `WHERE field >= <from> AND field <= <to>` (core's own
-; field-to-field/literal comparison, lang_spec.md §5.9, already
+; field-to-field/literal comparison, already
 ; handles a `DATE` literal on either side), included anyway as a
 ; variant-specific idiom that reads more naturally for a time-series
 ; query. Neither form has an implicit "the" timestamp field -- core has

@@ -5,8 +5,8 @@ defmodule Scry.TimeSeries.GrammarParityTest do
   parse/1` from the interpreted `Grammar.VM` path to the compiled
   `Scry.TimeSeries.Grammar.Compiled` path) between the two backends, for
   the *merged* core+time-series grammar specifically -- composition,
-  not just a single grammar file, is the part `impl_spec.md` itself
-  flags as most likely to surface a real divergence. See `scry_core`'s
+  not just a single grammar file, is what's most likely to surface a
+  real divergence. See `scry_core`'s
   own identical test for the single-grammar case.
   """
 

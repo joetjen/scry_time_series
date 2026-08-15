@@ -3,18 +3,18 @@ defmodule Scry.TimeSeries.Actions do
   Turns the *merged* (core + this package's own fragment) parse tree
   into a `%Scry.Core.Query{}`, the exact same target `Scry.Core.Actions`
   produces alone -- this module owns exactly the rules `priv/grammar.
-  aether` adds (`select_ep1a`, lang_spec.md §8.2's `LAST <duration> OF
+  aether` adds (`select_ep1a`, `LAST <duration> OF
   <field>` / `LAST <from> TO <to> OF <field>`, plus its own
   `last_bound`/`last_duration`/`last_range` helper rules) and delegates
   every other rule/token straight through to `Scry.Core.Actions`'s own
   functions, which already know how to handle the rest of the merged
   grammar (everything core itself defines).
 
-  **Delegation, not a generic composed-Actions mechanism.** `impl_spec.
-  md` §4 describes composing Actions modules generally ("core's
-  handlers as the base case, each loaded kind's contributed handlers
-  merged in by rule name") as future design -- nothing implements that
-  yet anywhere in this ecosystem. This module takes the smaller,
+  **Delegation, not a generic composed-Actions mechanism.** Composing
+  Actions modules generally ("core's handlers as the base case, each
+  loaded kind's contributed handlers merged in by rule name") is
+  future design -- nothing implements that yet anywhere in this
+  ecosystem. This module takes the smaller,
   concretely-verified path instead: `Scry.Core.Actions.handle_rule/3`/
   `handle_token/3` are ordinary public functions, callable directly.
   One real kind isn't enough evidence yet for what a second one would
@@ -65,7 +65,7 @@ defmodule Scry.TimeSeries.Actions do
       end
   end
 
-  # lang_spec.md §8.2: "LAST <duration> OF <field>" / "LAST <from> TO
+  # "LAST <duration> OF <field>" / "LAST <from> TO
   # <to> OF <field>", EP1(a) header modifier, nominated position
   # "before where". `bound` is already `{:duration, seconds}` or
   # `{:range, from, to}` (this module's own `last_bound`/`last_duration`/

@@ -1,7 +1,6 @@
 # scry_time_series
 
-The `time-series` kind for [Scry](https://github.com/joetjen/scry)
-(lang_spec.md §8.2) — a `scry_<kind>` package (impl_spec.md §2), the
+The `time-series` kind for Scry — a `scry_<kind>` package, the
 first real one built against
 [`scry_core`](https://github.com/joetjen/scry_core)'s EP1/EP2
 extension-point composition machinery
@@ -18,7 +17,7 @@ unaware `LAST` exists at all. What this package proves is that grammar
 library, and that a kind-specific executor can extend core's own
 execution without a special case inside core itself.
 
-`rate(<duration>)` (lang_spec's other time-series keyword) turned out
+`rate(<duration>)` (the other time-series keyword) turned out
 **not** to need the EP2 auto-import mechanism the design originally
 assumed — it's an ordinary `scry_core`-owned built-in aggregate
 (alongside `sum`/`avg`/`count`), unqualified and ungated by kind, the
@@ -30,8 +29,8 @@ against — while staying otherwise completely unaware of what `rate`
 does with it.
 
 Source: <https://github.com/joetjen/scry_time_series>. Specs live in
-the separate [`scry`](https://github.com/joetjen/scry) repository; the
-composition machinery this composes against lives in
+the separate `scry` repository; the composition machinery this
+composes against lives in
 [`scry_core`](https://github.com/joetjen/scry_core).
 
 ## Usage

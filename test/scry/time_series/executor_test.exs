@@ -1,7 +1,7 @@
 defmodule Scry.TimeSeries.ExecutorTest do
   @moduledoc """
-  `Scry.TimeSeries.Executor.run/5` -- `LAST`'s own two forms (lang_spec.
-  md §8.2) actually filtering rows, not just parsing: the duration form
+  `Scry.TimeSeries.Executor.run/5` -- `LAST`'s own two forms
+  actually filtering rows, not just parsing: the duration form
   against an explicit `now`, the range form, `LAST`'s own absence
   behaving identically to `Scry.Core.Executor.run/4`, and the recursive
   rewrite reaching a nested `SELECT` body item and a `WITH` binding's
@@ -191,7 +191,7 @@ defmodule Scry.TimeSeries.ExecutorTest do
              Scry.TimeSeries.Executor.run(query, FakeEngine, %{}) |> materialize()
   end
 
-  describe "rate(<duration>) (lang_spec.md §5.8/§8.2, scry_core's own built-in aggregate)" do
+  describe "rate(<duration>) (scry_core's own built-in aggregate)" do
     # host "a": 4 rows spanning exactly 120s -- rate(30s) = 4*30/120 = 1.
     # host "b": 3 rows spanning exactly 60s -- rate(30s) = 3*30/60 = 1.5.
     # host "c": its one row sits well outside LAST 5m's own trailing
@@ -208,7 +208,7 @@ defmodule Scry.TimeSeries.ExecutorTest do
       %{"host" => "c", "timestamp" => DateTime.add(@now, -3600, :second)}
     ]
 
-    test "the lang_spec.md §8.2 worked example, end to end: LAST establishes the window, rate reads its own independent duration" do
+    test "worked example, end to end: LAST establishes the window, rate reads its own independent duration" do
       conn = %{["metrics"] => @rate_metrics}
 
       assert {:ok, query} =

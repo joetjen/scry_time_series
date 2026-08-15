@@ -1,8 +1,8 @@
 defmodule Scry.TimeSeries.Executor do
   @moduledoc """
   `LAST <duration> OF <field>` / `LAST <from> TO <to> OF <field>`'s own
-  execution (lang_spec.md §8.2) -- `run/5` here, not `Scry.Core.Executor
-  .run/4` directly, is this package's own intended entry point once a
+  execution -- `run/5` here, not `Scry.Core.Executor.run/4` directly,
+  is this package's own intended entry point once a
   query might use `LAST` at all. `Scry.Core.Executor` stays completely
   unaware `LAST` exists: this module *lowers* it into an ordinary
   `predicate()` (`{:cmp, :ge, [field], threshold}`, or an `{:and, ...}`
@@ -10,7 +10,7 @@ defmodule Scry.TimeSeries.Executor do
   *before* handing the whole, now-`LAST`-free query tree to core --
   the exact "kind-specific executor calls into core for the parts of a
   query that are still just core, handling only its own EP1/EP2
-  contributions itself" split impl_spec.md §2 describes, not a special
+  contributions itself" split, not a special
   case core needs to know about.
 
   **Why lowering, not a parallel row-filtering step of its own:**
@@ -78,8 +78,8 @@ defmodule Scry.TimeSeries.Executor do
   **`lower_last/2` also populates `query.time_field`**, a genuine
   top-level `%Scry.Core.Query{}` field (unlike `variant`, which this
   same function empties) that survives past this lowering pass --
-  `Scry.Core.QueryOps`'s own `rate(<duration>)` aggregate (lang_spec.md
-  §5.8) reads it to know which field to measure elapsed time against.
+  `Scry.Core.QueryOps`'s own `rate(<duration>)` aggregate
+  reads it to know which field to measure elapsed time against.
   This package stays otherwise unaware of what `rate` does or how it
   uses that value -- `lower_last/2` only ever supplies the field name
   (the same `[field]` path already built for the `LAST` predicate
