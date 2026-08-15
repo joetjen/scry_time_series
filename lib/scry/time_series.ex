@@ -1,9 +1,8 @@
 defmodule Scry.TimeSeries do
   @moduledoc """
-  The `time-series` kind for [Scry](https://github.com/joetjen/scry)
-  (lang_spec.md §8.2) -- `LAST <duration> OF <field>` / `LAST <from> TO
-  <to> OF <field>` only, this package's own README/CHANGELOG have the
-  full scope reasoning.
+  The `time-series` kind for Scry -- `LAST <duration> OF <field>` /
+  `LAST <from> TO <to> OF <field>` only, this package's own
+  README/CHANGELOG have the full scope reasoning.
 
   `parse/1` mirrors `Scry.Core.parse/1`'s own shape and is the intended
   entry point for anything outside this package that only needs to

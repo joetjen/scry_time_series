@@ -51,8 +51,7 @@ defmodule Scry.TimeSeries.MixProject do
       # its own grammar fragment against core's own unanalyzed grammar
       # (Scry.Core.Grammar.compile_unanalyzed/0, Scry.Core.GrammarCompose.
       # merge/2), so it's the real dependency, not test-only. Switch to
-      # a `~> x.y` Hex requirement once scry_core is actually published
-      # (impl_spec.md's own dependency-versions convention).
+      # a `~> x.y` Hex requirement once scry_core is actually published.
       {:scry_core, path: "../scry_core"},
 
       # === ICHOR (grammar compiler) ===
@@ -114,7 +113,7 @@ defmodule Scry.TimeSeries.MixProject do
   end
 
   defp description do
-    "The time-series kind for Scry (lang_spec.md §8.2) -- grammar fragment and composition " <>
+    "The time-series kind for Scry -- grammar fragment and composition " <>
       "against scry_core for the LAST <duration> header modifier."
   end
 

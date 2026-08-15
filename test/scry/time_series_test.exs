@@ -3,7 +3,7 @@ defmodule Scry.TimeSeriesTest do
 
   alias Scry.Core.{CombinedQuery, Query, Rational}
 
-  test "LAST <duration> OF <field>, the lang_spec.md §8.2 header modifier, minutes" do
+  test "LAST <duration> OF <field>, the header modifier, minutes" do
     assert {:ok, %Query{} = q} =
              Scry.TimeSeries.parse("SELECT metric LAST 5m OF timestamp { value }")
 
@@ -137,14 +137,14 @@ defmodule Scry.TimeSeriesTest do
              Scry.TimeSeries.parse("SELECT metric WHERE value > 1 LAST 5m OF timestamp { value }")
   end
 
-  describe "Scry.Core.TypeCheck's category check (lang_spec.md §7), a real end-to-end case" do
+  describe "Scry.Core.TypeCheck's category check, a real end-to-end case" do
     # scry_core's own grammar can never populate `:variant` on its own
     # (no kind fragment loaded there), so a real category-check failure
     # through actual query *text* -- not a hand-built %Query{} struct --
     # is only reachable through a kind package's own grammar, this one
     # included. `relational`/`olap` are the two kinds permanently
     # documented as structurally incapable of ever having EP1/EP2
-    # vocabulary (lang_spec.md §2/§7) -- `LAST` is exactly that.
+    # vocabulary -- `LAST` is exactly that.
     test "a source declared TYPE ...: relational using LAST is a compile-time error" do
       assert {:error, {:kind_category_mismatch, "metric", "relational", [:select_ep1a]}} =
                Scry.TimeSeries.parse(
