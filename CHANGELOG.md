@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Licensed under the Apache License 2.0 (`Apache-2.0`); it was MIT.
+
+### Changed
+
 - `lib/scry/time_series/grammar/compiled.ex` regenerated (`mix run priv/gen/generate_compiled_grammar.exs`) to track `scry_core`'s own structural change to `body_list` (a `SELECT`'s `{ ... }` body): a bare newline now suffices as the separator between two body items, not just `COMMA`, and a trailing comma before `}` is now permitted -- see `scry_core`'s own `CHANGELOG.md` for the full rule and the new right-recursive `body_list`/`body_list_tail`/`body_list_sep` capture shape this produces. Nothing in this package's own `priv/grammar.aether` fragment or `Scry.TimeSeries.Actions` ever pattern-matched on `body_list`'s raw captures directly (both defer to `Scry.Core.Actions.handle_rule(:body_list, ...)` for that rule, as intended), so regeneration alone was sufficient -- no test hand-constructed the old flat shape either, and the full suite passed unmodified. `test/scry/time_series/grammar_parity_test.exs` gains two new cases (a `LAST <duration> OF <field>` and a `LAST <from> TO <to> OF <field>` query, each with body items on separate lines and no comma) confirming `Grammar.VM` and the regenerated `Scry.TimeSeries.Grammar.Compiled` still agree on the merged grammar.
 
 ### Added
